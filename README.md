@@ -59,3 +59,13 @@ scripts/release.py build     # reproducible sdist + wheel
 ## License
 
 MIT - see [LICENSE](LICENSE).
+
+---
+
+## Repository
+
+- **Home:** https://github.com/anya12forger12-max/smart-folder-organizer
+- **License:** MIT (see `LICENSE`)
+- **Issues:** https://github.com/anya12forger12-max/smart-folder-organizer/issues
+- **Security:** See `SECURITY.md` / `.github/SECURITY.md`
+- **Contributing:** See `CONTRIBUTING.md` (or open an issue/PR)
