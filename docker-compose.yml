@@ -1,0 +1,28 @@
+services:
+  sfo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        UID: ${SFO_UID:-1000}
+        GID: ${SFO_GID:-1000}
+    image: ${SFO_IMAGE:-smart-folder-organizer:local}
+    # One-shot CLI: never restart it as if it were a daemon.
+    restart: "no"
+    working_dir: /data
+    # Optional: copy .env.example to .env to supply runtime overrides.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      XDG_CONFIG_HOME: /var/lib/sfo/config
+      XDG_STATE_HOME: /var/lib/sfo/state
+      XDG_CACHE_HOME: /var/lib/sfo/cache
+    volumes:
+      - ./data:/data
+      - sfo-state:/var/lib/sfo
+    # Example one-shot invocation. Override with: docker compose run --rm sfo <args>
+    command: ["preview", "/data", "--details"]
+
+volumes:
+  sfo-state:
