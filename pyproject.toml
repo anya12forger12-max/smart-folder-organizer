@@ -33,7 +33,7 @@ dev = ["pytest>=8", "ruff>=0.6"]
 sfo = "sfo.cli.app:main"
 
 [project.urls]
-Homepage = "https://github.com/sfo-project/smart-folder-organizer"
+Homepage = "https://github.com/anya12forger12-max/smart-folder-organizer"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
