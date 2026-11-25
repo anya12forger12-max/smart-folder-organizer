@@ -19,7 +19,7 @@ from sfo.domain.plan import (
     PlanStatistics,
     Recommendation,
 )
-from sfo.errors import JournalError, PathOutsideRootError
+from sfo.errors import JournalError
 from sfo.execution.journal import JournalState, load_journal
 from sfo.security.containment import require_no_symlink_components, resolve_within
 
