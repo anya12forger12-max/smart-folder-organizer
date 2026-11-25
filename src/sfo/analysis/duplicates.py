@@ -11,7 +11,7 @@ from collections import defaultdict
 
 from sfo.domain.analysis import DuplicateGroup
 from sfo.infrastructure.filesystem import FileSystem
-from sfo.scanning.hashing import sha256_file
+from sfo.scanning.hashing import HashBudgetExhausted, begin_hash_run, end_hash_run, sha256_file
 
 
 def find_duplicate_groups(records, fs: FileSystem) -> list[DuplicateGroup]:  # noqa: ANN001 - FileRecord list
@@ -22,6 +22,14 @@ def find_duplicate_groups(records, fs: FileSystem) -> list[DuplicateGroup]:  # n
         by_size[record.size].append(record)
 
     groups: list[DuplicateGroup] = []
+    begin_hash_run()
+    try:
+        return _groups_by_hash(by_size, groups)
+    finally:
+        end_hash_run()
+
+
+def _groups_by_hash(by_size: dict[int, list], groups: list[DuplicateGroup]) -> list[DuplicateGroup]:
     for size in sorted(by_size):
         candidates = by_size[size]
         if len(candidates) < 2:
@@ -30,6 +38,8 @@ def find_duplicate_groups(records, fs: FileSystem) -> list[DuplicateGroup]:  # n
         for record in sorted(candidates, key=lambda r: r.relative_path.as_posix()):
             try:
                 digest = sha256_file(record.absolute_path)
+            except HashBudgetExhausted:
+                return groups  # hostile folder: stop hashing, keep partial results
             except OSError:
                 continue  # unreadable during analysis: skip silently, planner keeps it
             hashes[digest].append(record.absolute_path)

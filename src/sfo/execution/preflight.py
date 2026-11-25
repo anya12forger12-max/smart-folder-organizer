@@ -22,7 +22,9 @@ from pathlib import Path
 from sfo.domain.plan import OrganizationPlan
 from sfo.errors import DestinationExistsError, LockError, SecurityError, StalePlanError
 from sfo.infrastructure.filesystem import FileSystem
+from sfo.errors import PathOutsideRootError
 from sfo.planning.validation import PlanValidationResult, validate_plan
+from sfo.security.containment import require_no_symlink_components, resolve_within
 from sfo.domain.rules import RuleSet
 
 
@@ -93,7 +95,10 @@ def run_preflight(
             if action.destination != action.source:
                 blocked.add(action.action_id)
                 problems.append(f"destination appeared since preview: {action.destination.name}")
-        if not str(action.destination).startswith(str(plan.root)):
+        try:
+            resolve_within(plan.root, action.destination)
+            require_no_symlink_components(plan.root, action.destination)
+        except PathOutsideRootError:
             blocked.add(action.action_id)
             problems.append(f"destination outside root: {action.destination}")
 

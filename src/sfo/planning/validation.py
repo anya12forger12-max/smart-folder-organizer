@@ -9,12 +9,15 @@ never partially applied.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from sfo.domain.fs_types import FileType
 from sfo.domain.plan import ActionStatus, OrganizationPlan
 from sfo.errors import StalePlanError
 from sfo.infrastructure.filesystem import FileSystem
 from sfo.domain.rules import RuleSet
+from sfo.errors import PathOutsideRootError
+from sfo.security.containment import require_no_symlink_components, resolve_within
 
 
 @dataclass(frozen=True)
@@ -36,14 +39,17 @@ def validate_plan(
         dst = action.destination
 
         try:
-            rel = src.relative_to(plan.root)
-        except ValueError:
+            resolved_src = resolve_within(plan.root, src)
+            rel = resolved_src.relative_to(Path(plan.root).resolve(strict=False))
+            require_no_symlink_components(plan.root, src)
+        except PathOutsideRootError:
             problems.append(f"source outside root: {action.source.name}")
             continue
 
         try:
-            dst.relative_to(plan.root)
-        except ValueError:
+            resolve_within(plan.root, dst)
+            require_no_symlink_components(plan.root, dst)
+        except PathOutsideRootError:
             problems.append(f"destination outside root: {action.destination}")
             continue
 
