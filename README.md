@@ -1,71 +1,63 @@
 # Smart Folder Organizer (SFO)
 
-Privacy-first Linux CLI that organizes your folders **locally** using project
-relationships, topics, metadata and your own declarative rules.
+A privacy-first Linux CLI that turns folder cleanup into a **previewable, reversible plan**. SFO organizes files locally using project relationships, topics, metadata, and your own declarative TOML rules — it never deletes, overwrites, or modifies file contents.
 
-SFO **never deletes, never overwrites, and never modifies file contents.**
-Every operation is previewed, confirmed, journaled, and reversible.
+## Why SFO
 
-## Principles
-
-- Local-only: no network access, no telemetry, no accounts.
-- Zero dependencies: pure Python standard library, Python >= 3.11.
-- Safety-first: mandatory plan validation before any move; durable journals;
-  fcntl-based root locking; undo for every completed operation.
-- Your rules are data, not code: TOML rule files are parsed, validated, and
-  refused if hostile - never interpreted.
+- **Local-only:** no network calls, no telemetry, no accounts, no cloud sync.
+- **Pure Python:** standard library only, Python 3.11+ on Linux; no runtime dependencies.
+- **Safety by construction:** plans are validated before execution, changes are journaled, the organization root is locked, and every completed operation can be undone.
+- **Rules are data, not code:** `rules.toml` is parsed with `tomllib` and shape-checked; there is no `eval`, shell execution, or expression language.
+- **Explainable:** analysis modules separate projects, topics, duplicates, naming, and confidence so you can see why a move was suggested.
 
 ## Install
-
-From source (recommended until packaged):
 
 ```sh
 python3 -m pip install .
 ```
 
-Requires Python 3.11+ on Linux. No other dependencies.
+This installs the `sfo` console script. For an isolated environment, run `./install.sh` instead and activate `.venv`. Development extras (`pytest`, `ruff`) are available via `python3 -m pip install '.[dev]'`. A one-shot Docker/Compose setup is also provided; see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Quick start
 
 ```sh
-sfo preview ~/Downloads          # see what WOULD move - nothing changes
-sfo organize ~/Downloads --yes   # do it (journal recorded)
-sfo undo                         # restore the previous layout
-sfo history                      # audit trail
+sfo preview ~/Downloads --details   # show the proposed moves; changes nothing
+sfo organize ~/Downloads --yes      # apply the plan and record a journal
+sfo undo                            # reverse the most recent operation
+sfo history                         # audit previous operations
+sfo doctor                          # check configuration, permissions, storage
 ```
 
-Other commands: `status`, `doctor`, `rules`, `duplicates`, `inspect`,
-`protect`, `recover`, `diagnostics`. See `sfo --help`.
+`organize` asks for an exact confirmation unless `--yes` is given; safety validation still runs in both cases. Other commands: `status`, `rules`, `duplicates`, `inspect`, `protect`, `unprotect`, `ignore`, `unignore`, `protected`, `ignored`, `recover`, `config`, and `diagnostics`. Run `sfo --help` for details.
+
+## How it works
+
+Scanning and hashing feed analysis ([src/sfo/analysis/](src/sfo/analysis/)), which proposes groups and destinations. [src/sfo/planning/](src/sfo/planning/) validates the resulting plan, [src/sfo/execution/](src/sfo/execution/) applies it with a journal and preflight checks, and [src/sfo/undo/](src/sfo/undo/) plus [src/sfo/persistence/](src/sfo/persistence/) support history and recovery. Policy and containment checks live in [src/sfo/security/](src/sfo/security/); user rules are handled by [src/sfo/rules/](src/sfo/rules/).
 
 ## Where SFO keeps its data
 
-| Path | Contents |
+| Path (XDG overridable) | Contents |
 |---|---|
-| `~/.config/sfo/` | settings.json, rules.toml |
+| `~/.config/sfo/` | `settings.json`, `rules.toml` |
 | `~/.local/share/sfo/` | history database, transaction journals, locks |
-| `~/.cache/sfo/` | bounded caches |
+| `~/.cache/sfo/` | bounded scan/hash caches |
 
-Uninstalling removes the application; your organized files, configuration,
-and history remain yours.
+SFO writes only to its own private state directories and the single folder you select. Uninstalling removes the application; your files, configuration, and history remain yours.
 
 ## Development
 
 ```sh
-python3 -m pytest            # full test suite
-python3 -m ruff check src    # lint
-scripts/release.py build     # reproducible sdist + wheel
+python3 -m pytest
+python3 -m ruff check src
+python3 scripts/release-gate.py
 ```
 
-## License
+Further reading: [ONBOARDING.md](ONBOARDING.md), [TROUBLESHOOTING.md](TROUBLESHOOTING.md), [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/threat-model.md](docs/threat-model.md).
 
-MIT - see [LICENSE](LICENSE).
+## License and repository
 
----
-
-## Repository
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 SFO contributors.
 
 - **Home:** https://github.com/anya12forger12-max/smart-folder-organizer
-- **License:** MIT (see `LICENSE`)
 - **Issues:** https://github.com/anya12forger12-max/smart-folder-organizer/issues
-- **Security:** See `SECURITY.md` / `.github/SECURITY.md`
-- **Contributing:** See `CONTRIBUTING.md` (or open an issue/PR)
+- **Code of conduct:** [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
