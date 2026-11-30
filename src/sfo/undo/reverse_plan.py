@@ -21,15 +21,23 @@ from sfo.domain.plan import (
 )
 from sfo.errors import JournalError
 from sfo.execution.journal import JournalState, load_journal
+from sfo.security.containment import require_no_symlink_components, resolve_within
 
 
-def reverse_actions(journal_path: Path) -> tuple[PlannedMove, ...]:
+def reverse_actions(journal_path: Path, root: Path) -> tuple[PlannedMove, ...]:
     entries = load_journal(journal_path)
     verified = [e for e in entries if e.state is JournalState.VERIFIED]
     if not verified:
         raise JournalError("no verified moves found in this journal; nothing can be undone")
     reversed_moves = []
     for index, entry in enumerate(verified, start=1):
+        # The journal is an untrusted local file: entries can be edited to
+        # contain ``..`` segments or symlink paths. Validate both endpoints
+        # against the journal's recorded root before creating move actions.
+        resolve_within(root, Path(entry.source))
+        resolve_within(root, Path(entry.destination))
+        require_no_symlink_components(root, Path(entry.source))
+        require_no_symlink_components(root, Path(entry.destination))
         # Identity is deliberately re-established from LIVE state by the
         # caller (see attach_identity); journal metadata is data, never
         # instructions - see docs/threat-model.md.
@@ -90,7 +98,7 @@ def attach_identity(actions: tuple[PlannedMove, ...], fs) -> tuple[PlannedMove, 
 
 
 def build_reverse_plan(journal_path: Path, root: Path, fs=None) -> OrganizationPlan:  # noqa: ANN001
-    actions = reverse_actions(journal_path)
+    actions = reverse_actions(journal_path, root)
     if fs is not None:
         actions = attach_identity(actions, fs)
     statistics = PlanStatistics(

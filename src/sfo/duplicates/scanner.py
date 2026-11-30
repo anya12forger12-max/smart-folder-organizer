@@ -24,6 +24,12 @@ from sfo.domain.fs_types import FileType
 from sfo.domain.rules import RuleSet
 from sfo.duplicates.models import DupFile, DuplicateGroup, DuplicateReport
 from sfo.infrastructure.filesystem import FileSystem
+from sfo.scanning.hashing import (
+    HashBudgetExhausted,
+    begin_hash_run,
+    budgeted_hash_file,
+    end_hash_run,
+)
 
 # Directories whose contents are machinery, not user files. Never treated as
 # duplicate candidates and never modified anywhere in SFO.
@@ -79,7 +85,11 @@ class DuplicateScanner:
                 )
             )
 
-        groups, hash_warnings = self._group(files)
+        begin_hash_run()
+        try:
+            groups, hash_warnings = self._group(files)
+        finally:
+            end_hash_run()
         warnings = problems + hash_warnings
         elapsed = f"scan completed in {time.monotonic() - started:.2f}s"
 
@@ -214,7 +224,9 @@ class DuplicateScanner:
         if before is None or (before.device, before.inode) != (f.device, f.inode):
             return None
         try:
-            digest = self._fs.hash_file(f.path)
+            digest = budgeted_hash_file(self._fs, f.path)
+        except HashBudgetExhausted:
+            return None  # stop the run; warnings remain honest about exclusions
         except OSError:
             return None
         after = self._safe_inspect(f.path)
