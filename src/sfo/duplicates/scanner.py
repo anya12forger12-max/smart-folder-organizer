@@ -24,7 +24,12 @@ from sfo.domain.fs_types import FileType
 from sfo.domain.rules import RuleSet
 from sfo.duplicates.models import DupFile, DuplicateGroup, DuplicateReport
 from sfo.infrastructure.filesystem import FileSystem
-from sfo.scanning.hashing import HashBudgetExhausted, begin_hash_run, budgeted_hash_file, end_hash_run
+from sfo.scanning.hashing import (
+    HashBudgetExhausted,
+    begin_hash_run,
+    budgeted_hash_file,
+    end_hash_run,
+)
 
 # Directories whose contents are machinery, not user files. Never treated as
 # duplicate candidates and never modified anywhere in SFO.
